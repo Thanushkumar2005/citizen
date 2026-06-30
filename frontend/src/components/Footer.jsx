@@ -33,7 +33,7 @@ function Footer() {
       </div>
 
       <div className="footer-bottom">
-        © 2025 TamilNadu Citizen Report | Government of Tamil Nadu
+        © 2026 TamilNadu Citizen Report | Government of Tamil Nadu
       </div>
     </footer>
   );

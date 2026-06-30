@@ -2,21 +2,34 @@
   min-height: 100vh;
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 40px 20px;
-  background-image: url('../assets/bg.webp');
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
+  justify-content: space-between;
+  padding: 20px;
+  gap: 24px;
 }
+
 .signin-container {
+  order: 2;
   width: 100%;
   max-width: 420px;
-  padding: 32px;
+  padding: 100px;
   border-radius: 16px;
-  background-color: rgba(255, 255, 255, 0.92);
+  background-color: rgba(255, 255, 255, 0.96);
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.18);
   backdrop-filter: blur(12px);
+}
+.signin-left img {
+  width: 650px;
+  height: 650px;
+  border: left 100px;
+  object-fit: cover;
+  display: block;
+}
+
+.signin-logo {
+  display: block;
+  width: 90px;
+  height: auto;
+  margin: 0 auto 20px;
 }
 
 .signin-container h2 {
@@ -53,4 +66,29 @@
 
 .signin-form button:hover {
   background-color: #110109;
+}
+
+.signin-footer {
+  margin-top: 16px;
+  text-align: center;
+  color: #333;
+}
+
+.signin-footer p {
+  margin: 0;
+}
+
+.signin-footer a {
+  color: #0066cc;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.signin-footer a:hover {
+  text-decoration: underline;
+}
+.signin-error {
+  color: #d92d20;
+  font-size: 13px;
+  margin: 4px 0;
 }

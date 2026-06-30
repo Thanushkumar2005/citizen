@@ -15,8 +15,9 @@
 }
 
 .hero-left img {
-  width: 100px;
-  height: 100px;
+  width: 150px;
+  height: 120px;
+  object-fit: cover;
 }
 
 .hero-left h1 {
@@ -38,8 +39,9 @@
 }
 
 .primary-btn {
-  background: #135e9f !important;
-  color: white;
+  background: #b4bbc1 !important;
+  font-weight: 500;
+  color: rgb(218, 133, 220);
 }
 
 .stats-grid {

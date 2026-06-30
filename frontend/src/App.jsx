@@ -5,7 +5,10 @@ import HeroSection from "./components/HeroSection";
 import MapSection from "./components/MapSection";
 import Footer from "./components/Footer";
 import SignIn from "./components/Sign-in";
+import SignUp from "./components/SignUp";
+import Services from "./components/Services";
 import Complaints from "./components/Complaints";
+import AdminPanel from "./components/AdminPanel";
 
 function Home() {
   return (
@@ -22,12 +25,15 @@ function App() {
 
   return (
     <>
-      {location.pathname !== "/signin" && <Navbar />}
+      {location.pathname !== "/signin" && location.pathname !== "/signup" && <Navbar />}
 
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/complaints" element={<Complaints />} />
+        <Route path="/services" element={<Services />} />
+        <Route path="/admin" element={<AdminPanel />} />
         <Route path="/signin" element={<SignIn />} />
+        <Route path="/signup" element={<SignUp />} />
       </Routes>
     </>
   );

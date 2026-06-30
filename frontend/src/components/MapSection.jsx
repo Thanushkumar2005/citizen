@@ -1,6 +1,9 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { supabase } from "../lib/Supabase.js";
 import Select from "react-select";
 import L from "leaflet";
+import { features } from "../data";
 import {
   MapContainer,
   TileLayer,
@@ -137,6 +140,46 @@ function MapSection() {
     label: district,
   }));
 
+  const navigate = useNavigate();
+
+  const handleSubmitComplaint = async () => {
+    if (!selectedLocation || !selectedDistrict) {
+      return;
+    }
+
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) {
+      alert("Please log in first!");
+      navigate("/signin");
+      return;
+    }
+
+    const pendingComplaint = {
+      district: selectedDistrict.label,
+      area: selectedArea,
+      latitude: selectedLocation.lat,
+      longitude: selectedLocation.lng,
+      timestamp: new Date().toISOString(),
+      featureData: features,
+    };
+
+    localStorage.setItem(
+      "pendingComplaint",
+      JSON.stringify(pendingComplaint)
+    );
+
+    const storedDb = localStorage.getItem("complaintDatabase");
+    const db = storedDb
+      ? JSON.parse(storedDb)
+      : { complaints: [], featureData: [] };
+
+    db.complaints.push(pendingComplaint);
+    db.featureData = features;
+    localStorage.setItem("complaintDatabase", JSON.stringify(db));
+
+    navigate("/complaints", { state: pendingComplaint });
+  };
+
   return (
     <section className="map-section">
       <div className="map-content">
@@ -246,7 +289,12 @@ function MapSection() {
             {selectedLocation.lng.toFixed(6)}
           </p>
 
-          <button className="complaint-btn">
+          <button
+            className="complaint-btn"
+            type="button"
+            disabled={!selectedLocation || !selectedDistrict}
+            onClick={handleSubmitComplaint}
+          >
             Submit Complaint
           </button>
         </div>

@@ -1,0 +1,268 @@
+.admin-page {
+  padding: 2rem 1rem;
+  min-height: calc(100vh - 80px);
+  background-color: #f7f9fc;
+}
+
+.admin-container {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.admin-header {
+  margin-bottom: 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.admin-header h1 {
+  font-size: clamp(1.9rem, 2.5vw, 2.6rem);
+  margin-bottom: 0.4rem;
+}
+
+.admin-header p {
+  color: #4b5563;
+  line-height: 1.6;
+}
+
+.refresh-button {
+  border: none;
+  background: #135e9f;
+  color: white;
+  padding: 0.75rem 1.25rem;
+  border-radius: 9999px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease;
+  height: fit-content;
+  white-space: nowrap;
+}
+
+.refresh-button:hover:not(:disabled) {
+  background: #0b4f82;
+}
+
+.refresh-button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.admin-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  background: #f8fafc;
+  padding: 1.5rem;
+  border-radius: 1rem;
+  border: 1px solid #e5e7eb;
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.filter-group label {
+  font-weight: 700;
+  color: #1e293b;
+  font-size: 0.9rem;
+}
+
+.filter-input,
+.filter-select {
+  border: 1.5px solid #cbd5e1;
+  border-radius: 0.75rem;
+  padding: 0.75rem;
+  font-size: 0.95rem;
+  transition: border-color 0.2s ease;
+  background: white;
+}
+
+.filter-input:focus,
+.filter-select:focus {
+  outline: none;
+  border-color: #135e9f;
+  box-shadow: 0 0 0 3px rgba(19, 94, 159, 0.1);
+}
+
+.admin-error {
+  background: #fee2e2;
+  color: #991b1b;
+  border-radius: 0.75rem;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+.admin-success {
+  background: #dcfce7;
+  color: #15803d;
+  border-radius: 0.75rem;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  border-left: 4px solid #16a34a;
+}
+
+.admin-empty {
+  color: #374151;
+  font-size: 1rem;
+  text-align: center;
+  margin-top: 2rem;
+}
+
+.admin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1.25rem;
+}
+
+.complaint-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 1rem;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
+  padding: 1.5rem;
+}
+
+.complaint-card.successful {
+  opacity: 0.7;
+  border-color: #d1d5db;
+}
+
+.complaint-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  gap: 1rem;
+}
+
+.complaint-status {
+  background: #e0f2fe;
+  color: #0369a1;
+  padding: 0.45rem 0.8rem;
+  border-radius: 9999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.complaint-date {
+  color: #6b7280;
+  font-size: 0.9rem;
+}
+
+.complaint-card h2 {
+  font-size: 1.2rem;
+  margin-bottom: 0.8rem;
+}
+
+.complaint-meta {
+  display: grid;
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+  color: #374151;
+}
+
+.complaint-meta div {
+  font-size: 0.95rem;
+}
+
+.complaint-details {
+  margin-bottom: 1rem;
+}
+
+.complaint-details strong {
+  display: block;
+  margin-bottom: 0.5rem;
+  color: #111827;
+}
+
+.complaint-details p {
+  color: #4b5563;
+  line-height: 1.7;
+}
+
+.complaint-card-actions {
+  margin-top: 1rem;
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.button-complete,
+.button-delete {
+  border: none;
+  cursor: pointer;
+  font-weight: 700;
+  padding: 0.85rem 1rem;
+  border-radius: 9999px;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.button-complete {
+  background: #10b981;
+  color: #ffffff;
+}
+
+.button-delete {
+  background: #ef4444;
+  color: #ffffff;
+}
+
+.button-complete:hover,
+.button-delete:hover {
+  transform: translateY(-1px);
+}
+
+.button-complete:disabled,
+.button-delete:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.complaint-image-wrapper {
+  border-radius: 1rem;
+  overflow: hidden;
+  background: #f8fafc;
+  border: 1px solid #e5e7eb;
+}
+
+.complaint-image {
+  width: 100%;
+  display: block;
+  object-fit: cover;
+  max-height: 300px;
+}
+
+.admin-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 3rem 0;
+}
+
+.admin-loading p {
+  color: #374151;
+}
+
+.unauthorized .admin-container {
+  max-width: 760px;
+  text-align: center;
+  padding: 4rem 1rem;
+  background: #ffffff;
+  border-radius: 1rem;
+  border: 1px solid #e5e7eb;
+}
+
+.unauthorized h1 {
+  font-size: 2rem;
+  margin-bottom: 1rem;
+}
+
+.unauthorized p {
+  color: #4b5563;
+  line-height: 1.7;
+}

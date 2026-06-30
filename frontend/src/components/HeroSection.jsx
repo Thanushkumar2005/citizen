@@ -1,7 +1,8 @@
-import StatsCard from "./StatsCard";
 import FeatureCard from "./FeatureCard";
+import Services from "./Services";
 import { Link } from "react-router-dom";
-import { stats, features } from "../data";
+import { features } from "../data";
+import logo from "../assets/citizen-logo.png";
 import "./../styles/HeroSection.css";
 
 function HeroSection() {
@@ -12,8 +13,8 @@ function HeroSection() {
 
         <div className="hero-left">
           <img
-            src="https://cdn-icons-png.flaticon.com/512/684/684908.png"
-            alt=""
+            src={logo}
+            alt="Tamil Nadu Citizen Report logo"
           />
 
           <div>
@@ -27,17 +28,12 @@ function HeroSection() {
           <button className="primary-btn">
             <Link to="/complaints"> Raise Complaints</Link>
           </button>
-          <button>Apply Service</button>
-          <button>File RTI</button>
+          <button>Services</button>
         </div>
 
       </div>
 
-      <div className="stats-grid">
-        {stats.map((item, index) => (
-          <StatsCard key={index} {...item} />
-        ))}
-      </div>
+      <Services />
 
       <div className="feature-grid">
         {features.map((item, index) => (
