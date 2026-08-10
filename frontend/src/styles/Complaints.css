@@ -355,3 +355,18 @@
     max-height: none;
   }
 }
+
+@media (max-width: 768px) {
+  .complaints-page {
+    padding: 24px 12px;
+  }
+
+  .complaints-card,
+  .complaints-list-section {
+    padding: 24px;
+  }
+
+  .form-row {
+    flex-direction: column;
+  }
+}

@@ -61,3 +61,17 @@
   color: #ffffff;
   line-height: 1.6;
 }
+
+@media (max-width: 768px) {
+  .services-page {
+    padding: 2.5rem 1rem;
+  }
+
+  .services-intro {
+    padding: 0 1rem;
+  }
+
+  .services-grid {
+    gap: 1rem;
+  }
+}

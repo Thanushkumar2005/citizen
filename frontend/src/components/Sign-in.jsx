@@ -11,7 +11,6 @@ function SignIn() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
@@ -29,7 +28,7 @@ function SignIn() {
       return;
     }
 
-    navigate("/"); // change this to wherever signed-in users should land
+    navigate("/"); 
   };
 
   return (

@@ -52,7 +52,7 @@ const districtCoordinates = {
   Ramanathapuram: [9.3716, 78.8308],
   Ranipet: [12.9273, 79.3333],
   Salem: [11.6643, 78.146],
-  Sivaganga: [9.847, 78.4809],
+  Sivagangai: [9.847, 78.4809],
   Tenkasi: [8.9591, 77.3152],
   Thanjavur: [10.7867, 79.1378],
   Theni: [10.0104, 77.4768],

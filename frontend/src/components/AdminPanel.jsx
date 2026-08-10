@@ -114,6 +114,13 @@ function AdminPanel() {
     setLoadingComplaints(false);
   };
 
+  const confirmCompleteComplaint = async (complaintId) => {
+    if (!window.confirm("Mark this complaint as completed and remove it from the admin panel?")) {
+      return;
+    }
+    await updateComplaintStatus(complaintId, "Completed");
+  };
+
   const updateComplaintStatus = async (complaintId, status) => {
     setActionLoadingId(complaintId);
     setError("");
@@ -128,7 +135,11 @@ function AdminPanel() {
       setError(updateError.message || "Unable to update complaint status.");
     } else {
       setSuccessMessage(`Complaint marked as ${status}. User will see the update shortly.`);
-      await loadComplaints();
+      if (status === "Completed") {
+        setComplaintsList((prev) => prev.filter((complaint) => complaint.id !== complaintId));
+      } else {
+        await loadComplaints();
+      }
       setTimeout(() => setSuccessMessage(""), 4000);
     }
 
@@ -287,7 +298,7 @@ function AdminPanel() {
             ) : (
               <div className="admin-grid">
                 {filteredComplaints.map((complaint) => (
-                  <article key={complaint.id} className={`complaint-card ${complaint.status === "Successful" ? "successful" : ""}`}>
+                  <article key={complaint.id} className={`complaint-card ${complaint.status === "Completed" ? "completed" : ""}`}>
                     <div className="complaint-card-header">
                       <span className="complaint-status">{complaint.status || "Pending"}</span>
                       <span className="complaint-date">
@@ -337,14 +348,14 @@ function AdminPanel() {
                     )}
 
                     <div className="complaint-card-actions">
-                      {complaint.status !== "Successful" && (
+                      {complaint.status !== "Completed" && (
                         <button
                           type="button"
-                          className="button-complete"
+                          className="button-completed"
                           disabled={actionLoadingId === complaint.id}
-                          onClick={() => updateComplaintStatus(complaint.id, "Successful")}
+                          onClick={() => confirmCompleteComplaint(complaint.id)}
                         >
-                          {actionLoadingId === complaint.id ? "Updating..." : "Mark Successful"}
+                          {actionLoadingId === complaint.id ? "Updating..." : "Complete"}
                         </button>
                       )}
                       <button

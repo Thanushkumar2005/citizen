@@ -21,3 +21,13 @@
 .stats-card h2 {
   font-size: 35px;
 }
+
+@media (max-width: 768px) {
+  .stats-card {
+    padding: 22px;
+  }
+
+  .stats-card h2 {
+    font-size: 28px;
+  }
+}

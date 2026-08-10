@@ -98,15 +98,22 @@
   }
   .signup-left {
     order: 2;
-    max-width: 400px;
+    max-width: 100%;
     margin-top: 20px;
     height: auto;
-    width: auto;
+    width: 100%;
   }
+
+  .signup-left img {
+    width: 100%;
+    height: auto;
+    max-height: 360px;
+  }
+
   .signup-container {
     order: 1;
     width: 100%;
-    max-width: 400px;
+    max-width: 420px;
     padding: 24px;
   }
 }

@@ -12,7 +12,7 @@ function Complaints() {
 
   const [pendingComplaint, setPendingComplaint] = useState(null);
 
-  // Form states
+
   const [name, setName] = useState("");
   const [mobile, setMobile] = useState("");
   const [address, setAddress] = useState("");
@@ -21,14 +21,14 @@ function Complaints() {
   const [details, setDetails] = useState("");
   const [file, setFile] = useState(null);
 
-  // Submission/Fetch states
+  
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [submitSuccess, setSubmitSuccess] = useState("");
   const [complaintsList, setComplaintsList] = useState([]);
   const [loadingComplaints, setLoadingComplaints] = useState(true);
 
-  // Authenticate user
+ //AUTHENTICATION
   useEffect(() => {
     let active = true;
     const checkUser = async () => {
@@ -142,6 +142,10 @@ function Complaints() {
     if (e.target.files && e.target.files[0]) {
       setFile(e.target.files[0]);
     }
+  };
+
+  const formatComplaintStatus = (status) => {
+    return status === "Completed" ? "Cleared" : status || "Pending";
   };
 
   const handleSubmit = async (e) => {
@@ -372,7 +376,7 @@ function Complaints() {
                       })}
                     </span>
                     <span className={`status-badge ${complaint.status?.toLowerCase().replace(/\s+/g, "-") || "pending"}`}>
-                      {complaint.status || "Pending"}
+                      {formatComplaintStatus(complaint.status)}
                     </span>
                   </div>
                   <div className="card-body">
