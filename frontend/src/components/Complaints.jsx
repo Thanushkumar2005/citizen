@@ -2,6 +2,11 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "../styles/Complaints.css";
 import { supabase } from "../lib/Supabase.js";
+import {
+  getActiveComplaints,
+  getCompletedComplaints,
+  normalizeComplaintStatus,
+} from "../lib/complaintStatus.js";
 
 function Complaints() {
   const location = useLocation();
@@ -27,6 +32,7 @@ function Complaints() {
   const [submitSuccess, setSubmitSuccess] = useState("");
   const [complaintsList, setComplaintsList] = useState([]);
   const [loadingComplaints, setLoadingComplaints] = useState(true);
+  const [statusUpdateNotice, setStatusUpdateNotice] = useState("");
 
  //AUTHENTICATION
   useEffect(() => {
@@ -35,7 +41,7 @@ function Complaints() {
       const { data: { session } } = await supabase.auth.getSession();
       if (active) {
         if (!session) {
-          navigate("/signin");
+          navigate("/signin", { state: { from: "/complaints" } });
         } else {
           setUser(session.user);
           setLoadingUser(false);
@@ -47,7 +53,7 @@ function Complaints() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (active) {
         if (!session) {
-          navigate("/signin");
+          navigate("/signin", { state: { from: "/complaints" } });
         } else {
           setUser(session.user);
           setLoadingUser(false);
@@ -104,15 +110,15 @@ function Complaints() {
           table: "complaints",
           filter: `user_id=eq.${user.id}`,
         },
-        () => {
-          fetchComplaints(user.id);
+        (payload) => {
+          handleComplaintRealtimeUpdate(payload);
         }
       )
       .subscribe();
 
     const refreshInterval = setInterval(() => {
-      fetchComplaints(user.id);
-    }, 10000);
+      fetchComplaints(user.id, { silent: true });
+    }, 30000);
 
     return () => {
       clearInterval(refreshInterval);
@@ -120,9 +126,9 @@ function Complaints() {
     };
   }, [user]);
 
-  const fetchComplaints = async (userId) => {
+  const fetchComplaints = async (userId, { silent = false } = {}) => {
     try {
-      setLoadingComplaints(true);
+      if (!silent) setLoadingComplaints(true);
       const { data, error } = await supabase
         .from("complaints")
         .select("*")
@@ -145,25 +151,73 @@ function Complaints() {
   };
 
   const formatComplaintStatus = (status) => {
-    return status === "Completed" ? "Cleared" : status || "Pending";
+    return normalizeComplaintStatus(status);
   };
+
+  const handleComplaintRealtimeUpdate = (payload) => {
+    if (payload?.eventType === "DELETE") {
+      const deletedId = payload.old?.id;
+      if (deletedId != null) {
+        setComplaintsList((prev) =>
+          prev.filter((complaint) => complaint.id !== deletedId)
+        );
+      }
+      return;
+    }
+
+    const updatedComplaint = payload?.new;
+    if (!updatedComplaint || !user || updatedComplaint.user_id !== user.id) return;
+
+    const previousComplaint = payload?.old;
+    const wasCompleted = normalizeComplaintStatus(previousComplaint?.status) === "Completed";
+    const isNowCompleted = normalizeComplaintStatus(updatedComplaint.status) === "Completed";
+    const hasNewAdminComment =
+      updatedComplaint.admin_comment &&
+      updatedComplaint.admin_comment !== previousComplaint?.admin_comment;
+
+    if (isNowCompleted && !wasCompleted) {
+      setStatusUpdateNotice("Your complaint was completed by the admin.");
+      setTimeout(() => setStatusUpdateNotice(""), 4000);
+    } else if (hasNewAdminComment) {
+      setStatusUpdateNotice("The admin sent you an update about your complaint.");
+      setTimeout(() => setStatusUpdateNotice(""), 4000);
+    }
+
+    setComplaintsList((prev) => {
+      const exists = prev.some((complaint) => complaint.id === updatedComplaint.id);
+
+      if (exists) {
+        return prev.map((complaint) =>
+          complaint.id === updatedComplaint.id ? { ...complaint, ...updatedComplaint } : complaint
+        );
+      }
+
+      return [updatedComplaint, ...prev];
+    });
+  };
+
+  const pendingUserComplaints = getActiveComplaints(complaintsList);
+  const completedUserComplaints = getCompletedComplaints(complaintsList);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!user) return;
 
-    setSubmitting(true);
     setSubmitError("");
     setSubmitSuccess("");
 
-    try {
-      // Programmatically ensure the complaints storage bucket exists
-      try {
-        await supabase.storage.createBucket("complaints", { public: true });
-      } catch (bucketErr) {
-        console.warn("Storage bucket check/create info:", bucketErr);
-      }
+    if (!/^[6-9]\d{9}$/.test(mobile.trim())) {
+      setSubmitError("Enter a valid 10-digit mobile number.");
+      return;
+    }
+    if (file && file.size > 5 * 1024 * 1024) {
+      setSubmitError("File is too large. Please upload a file under 5 MB.");
+      return;
+    }
 
+    setSubmitting(true);
+
+    try {
       let fileUrl = null;
       if (file) {
         const fileExt = file.name.split(".").pop();
@@ -331,6 +385,7 @@ function Complaints() {
               id="fileUpload"
               name="fileUpload"
               type="file"
+              accept="image/*,.pdf"
               onChange={handleFileChange}
             />
 
@@ -346,17 +401,22 @@ function Complaints() {
         {/* Previous Complaints Dashboard */}
         <div className="complaints-list-section">
           <div className="complaints-list-header">
-          <h2>Your Submitted Complaints</h2>
-          <button
-            type="button"
-            className="refresh-button"
-            onClick={() => user && fetchComplaints(user.id)}
-            disabled={loadingComplaints}
-          >
-            Refresh
-          </button>
-        </div>
-        {loadingComplaints ? (
+            <h2>Your Submitted Complaints</h2>
+            <button
+              type="button"
+              className="refresh-button"
+              onClick={() => user && fetchComplaints(user.id)}
+              disabled={loadingComplaints}
+            >
+              Refresh
+            </button>
+          </div>
+
+          {statusUpdateNotice && (
+            <div className="complaint-status-toast">{statusUpdateNotice}</div>
+          )}
+
+          {loadingComplaints ? (
             <p className="loading-text">Loading your complaints...</p>
           ) : complaintsList.length === 0 ? (
             <div className="empty-complaints">
@@ -364,37 +424,117 @@ function Complaints() {
               <p className="subtext">Use the Live GIS Map on the home page to select a location and file a complaint.</p>
             </div>
           ) : (
-            <div className="complaints-grid">
-              {complaintsList.map((complaint) => (
-                <div key={complaint.id} className="complaint-item-card">
-                  <div className="card-header">
-                    <span className="date">
-                      {new Date(complaint.created_at).toLocaleDateString(undefined, {
-                        year: 'numeric',
-                        month: 'short',
-                        day: 'numeric'
-                      })}
-                    </span>
-                    <span className={`status-badge ${complaint.status?.toLowerCase().replace(/\s+/g, "-") || "pending"}`}>
-                      {formatComplaintStatus(complaint.status)}
-                    </span>
-                  </div>
-                  <div className="card-body">
-                    <h4>{complaint.district} - {complaint.area}</h4>
-                    <p className="details-text">{complaint.details}</p>
-                    {complaint.latitude && complaint.longitude && (
-                      <div className="coordinates-info">
-                        📍 Lat: {complaint.latitude.toFixed(4)}, Lng: {complaint.longitude.toFixed(4)}
+            <div className="complaints-status-columns">
+              <div className="status-panel">
+                <h3>Active Complaints</h3>
+                {pendingUserComplaints.length === 0 ? (
+                  <p className="status-panel-empty">No pending complaints.</p>
+                ) : (
+                  <div className="complaints-grid">
+                    {pendingUserComplaints.map((complaint) => (
+                      <div key={complaint.id} className="complaint-item-card">
+                        <div className="card-header">
+                          <span className="date">
+                            {new Date(complaint.created_at).toLocaleDateString(undefined, {
+                              year: 'numeric',
+                              month: 'short',
+                              day: 'numeric'
+                            })}
+                          </span>
+                          <span className={`status-badge ${complaint.status?.toLowerCase().replace(/\s+/g, "-") || "pending"}`}>
+                            {formatComplaintStatus(complaint.status)}
+                          </span>
+                        </div>
+                        <div className="card-body">
+                          <h4>{complaint.district} - {complaint.area}</h4>
+                          <p className="details-text">{complaint.details}</p>
+                          {complaint.admin_comment && (
+                            <div className="admin-comment-message">
+                              <strong>Message from the admin</strong>
+                              <p>{complaint.admin_comment}</p>
+                              {complaint.admin_comment_updated_at && (
+                                <time dateTime={complaint.admin_comment_updated_at}>
+                                  {new Date(
+                                    complaint.admin_comment_updated_at
+                                  ).toLocaleString()}
+                                </time>
+                              )}
+                            </div>
+                          )}
+                          {complaint.latitude && complaint.longitude && (
+                            <div className="coordinates-info">
+                              📍 Lat: {complaint.latitude.toFixed(4)}, Lng: {complaint.longitude.toFixed(4)}
+                            </div>
+                          )}
+                          {complaint.file_url && (
+                            <a href={complaint.file_url} target="_blank" rel="noopener noreferrer" className="doc-link">
+                              📄 View Attached Document
+                            </a>
+                          )}
+                        </div>
                       </div>
-                    )}
-                    {complaint.file_url && (
-                      <a href={complaint.file_url} target="_blank" rel="noopener noreferrer" className="doc-link">
-                        📄 View Attached Document
-                      </a>
-                    )}
+                    ))}
                   </div>
-                </div>
-              ))}
+                )}
+              </div>
+
+              <div className="status-panel">
+                <h3>Completed Complaints</h3>
+                {completedUserComplaints.length === 0 ? (
+                  <p className="status-panel-empty">No completed complaints yet.</p>
+                ) : (
+                  <div className="complaints-grid">
+                    {completedUserComplaints.map((complaint) => (
+                      <div
+                        key={complaint.id}
+                        className="complaint-item-card completed-card"
+                      >
+                        <div className="card-header">
+                          <span className="date">
+                            {new Date(complaint.created_at).toLocaleDateString(undefined, {
+                              year: "numeric",
+                              month: "short",
+                              day: "numeric",
+                            })}
+                          </span>
+                          <span className="status-badge completed">Completed</span>
+                        </div>
+                        <div className="card-body">
+                          <h4>{complaint.district} - {complaint.area}</h4>
+                          <p className="details-text">{complaint.details}</p>
+                          {complaint.admin_comment ? (
+                            <div className="admin-comment-message">
+                              <strong>Message from the admin</strong>
+                              <p>{complaint.admin_comment}</p>
+                              {complaint.admin_comment_updated_at && (
+                                <time dateTime={complaint.admin_comment_updated_at}>
+                                  {new Date(
+                                    complaint.admin_comment_updated_at
+                                  ).toLocaleString()}
+                                </time>
+                              )}
+                            </div>
+                          ) : (
+                            <p className="completed-note">
+                              This complaint has been completed by the admin.
+                            </p>
+                          )}
+                          {complaint.latitude && complaint.longitude && (
+                            <div className="coordinates-info">
+                              📍 Lat: {complaint.latitude.toFixed(4)}, Lng: {complaint.longitude.toFixed(4)}
+                            </div>
+                          )}
+                          {complaint.file_url && (
+                            <a href={complaint.file_url} target="_blank" rel="noopener noreferrer" className="doc-link">
+                              📄 View Attached Document
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </div>

@@ -1,32 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../lib/Supabase.js";
 import Select from "react-select";
-import L from "leaflet";
 import { features } from "../data";
-import {
-  MapContainer,
-  TileLayer,
-  Marker,
-  Popup,
-  useMap,
-  useMapEvents,
-} from "react-leaflet";
 
-import "leaflet/dist/leaflet.css";
 import "./../styles/MapSection.css";
-
-// Fix Leaflet marker icons
-delete L.Icon.Default.prototype._getIconUrl;
-
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl:
-    "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
-  iconUrl:
-    "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
-  shadowUrl:
-    "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
-});
 
 const districtCoordinates = {
   Ariyalur: [11.1401, 79.0786],
@@ -69,58 +47,6 @@ const districtCoordinates = {
   Virudhunagar: [9.5851, 77.957],
 };
 
-function FlyToDistrict({ center }) {
-  const map = useMap();
-
-  useEffect(() => {
-    if (center) {
-      map.flyTo(center, 10);
-    }
-  }, [center, map]);
-
-  return null;
-}
-
-function LocationPicker({
-  setSelectedLocation,
-  setSelectedArea,
-}) {
-  useMapEvents({
-    async click(e) {
-      const lat = e.latlng.lat;
-      const lng = e.latlng.lng;
-
-      setSelectedLocation({
-        lat,
-        lng,
-      });
-
-      try {
-        const response = await fetch(
-          `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`
-        );
-
-        const data = await response.json();
-
-        const area =
-          data.address?.suburb ||
-          data.address?.neighbourhood ||
-          data.address?.village ||
-          data.address?.town ||
-          data.address?.city ||
-          data.display_name;
-
-        setSelectedArea(area);
-      } catch (error) {
-        console.error(error);
-        setSelectedArea("Area not found");
-      }
-    },
-  });
-
-  return null;
-}
-
 function MapSection() {
   const [selectedDistrict, setSelectedDistrict] =
     useState(null);
@@ -141,6 +67,47 @@ function MapSection() {
   }));
 
   const navigate = useNavigate();
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState("");
+
+  const useMyLocation = () => {
+    setLocationError("");
+    if (!selectedDistrict) {
+      setLocationError("Select your district first.");
+      return;
+    }
+    if (!navigator.geolocation) {
+      setLocationError("Your browser does not support location services.");
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      async ({ coords }) => {
+        const { latitude: lat, longitude: lng } = coords;
+        setShowMap(true);
+        setSelectedLocation({ lat, lng });
+        try {
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`
+          );
+          const data = await res.json();
+          setSelectedArea(
+            data.address?.suburb || data.address?.neighbourhood ||
+            data.address?.village || data.address?.town ||
+            data.address?.city || data.display_name || ""
+          );
+        } catch {
+          setSelectedArea("Area not found");
+        }
+        setLocating(false);
+      },
+      () => {
+        setLocating(false);
+        setLocationError("Could not get your location. Allow location access and try again.");
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
 
   const handleSubmitComplaint = async () => {
     if (!selectedLocation || !selectedDistrict) {
@@ -149,8 +116,7 @@ function MapSection() {
 
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) {
-      alert("Please log in first!");
-      navigate("/signin");
+      navigate("/signin", { state: { from: "/", notice: "Please sign in to submit a complaint." } });
       return;
     }
 
@@ -181,7 +147,7 @@ function MapSection() {
   };
 
   return (
-    <section className="map-section">
+    <section className="map-section" id="live-map">
       <div className="map-content">
         <h2>லைவ்மேப்</h2>
         <h3>Live GIS Map</h3>
@@ -213,48 +179,32 @@ function MapSection() {
         >
           Show Map
         </button>
+
+        <button
+          className="search-btn locate-btn"
+          type="button"
+          onClick={useMyLocation}
+          disabled={locating}
+        >
+          {locating ? "Locating..." : "Use my location"}
+        </button>
       </div>
+      {locationError && <p className="map-error" role="alert">{locationError}</p>}
 
       {showMap && selectedDistrict && (
         <div className="map-container">
-          <MapContainer
-            center={[11.1271, 78.6569]}
-            zoom={7}
-            className="leaflet-container"
-          >
-            <TileLayer
-              attribution="© OpenStreetMap"
-              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            />
-
-            <FlyToDistrict
-              center={
-                districtCoordinates[
-                  selectedDistrict.value
-                ]
-              }
-            />
-
-            <LocationPicker
-              setSelectedLocation={
-                setSelectedLocation
-              }
-              setSelectedArea={setSelectedArea}
-            />
-
-            {selectedLocation && (
-              <Marker
-                position={[
-                  selectedLocation.lat,
-                  selectedLocation.lng,
-                ]}
-              >
-                <Popup>
-                  Selected Location
-                </Popup>
-              </Marker>
-            )}
-          </MapContainer>
+          <iframe
+            className="google-map-frame"
+            title={`Google Map of ${selectedDistrict.label}`}
+            src={`https://maps.google.com/maps?q=${encodeURIComponent(
+              selectedLocation
+                ? `${selectedLocation.lat},${selectedLocation.lng}`
+                : `${selectedDistrict.label}, Tamil Nadu, India`
+            )}&output=embed`}
+            loading="lazy"
+            allowFullScreen
+            referrerPolicy="no-referrer-when-downgrade"
+          />
         </div>
       )}
 

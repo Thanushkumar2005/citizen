@@ -38,6 +38,26 @@
   background: #e6d5d5;
 }
 
+.hero-buttons .hero-btn {
+  padding: 12px 22px;
+  border-radius: 8px;
+  background: #e6d5d5;
+  color: #222;
+  text-decoration: none;
+  font-size: 13.33px;
+  text-align: center;
+}
+
+.hero-buttons .hero-btn:focus-visible {
+  outline: 3px solid #0d4d8c;
+  outline-offset: 2px;
+}
+
+.hero-buttons .primary-btn.hero-btn {
+  color: #0d4d8c;
+  font-weight: 700;
+}
+
 .primary-btn {
   background: #b4bbc1 !important;
   font-weight: 500;
@@ -77,10 +97,6 @@
   .stats-grid,
   .feature-grid{
     grid-template-columns: 1fr;
-  }
-
-  .nav-links{
-    display:none;
   }
 
   .hero-left{

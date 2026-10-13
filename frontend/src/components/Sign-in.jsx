@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import "../styles/Sign-in.css";
 import logo from "../assets/citizen-logo.png";
 import bgleft from "../assets/img1.png";
@@ -11,6 +11,8 @@ function SignIn() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+  const notice = location.state?.notice;
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
@@ -28,7 +30,7 @@ function SignIn() {
       return;
     }
 
-    navigate("/"); 
+    navigate(location.state?.from || "/");
   };
 
   return (
@@ -38,6 +40,7 @@ function SignIn() {
           <img className="signin-logo" src={logo} alt="Tamil Nadu Citizen Report logo" />
         </Link>
         <h2>Sign In</h2>
+        {notice && <p className="signin-notice">{notice}</p>}
         <form className="signin-form" onSubmit={handleSubmit}>
           <label htmlFor="email">Email</label>
           <input

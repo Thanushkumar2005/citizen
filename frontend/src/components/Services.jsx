@@ -8,7 +8,7 @@ const servicesData = [
     title: "Income Certificate",
     description:
       "Quickly apply for an income certificate.",
-    link: "https://www.incometax.gov.in/iec/foportal/",
+    link: "https://www.tnesevai.tn.gov.in/",
   },
   {
     id: 2,

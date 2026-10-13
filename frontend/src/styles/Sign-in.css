@@ -122,3 +122,13 @@
     max-height: 320px;
   }
 }
+
+.signin-notice {
+  background: #fff4e5;
+  color: #8a4b00;
+  border-radius: 5px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  text-align: center;
+}

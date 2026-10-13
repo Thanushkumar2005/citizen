@@ -112,9 +112,37 @@
   margin-top: 2rem;
 }
 
-.admin-grid {
+.admin-status-columns {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1.5rem;
+}
+
+.status-panel {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 1rem;
+  padding: 1.25rem;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
+}
+
+.status-panel h2 {
+  margin: 0 0 1rem;
+  color: #0f172a;
+  font-size: 1.3rem;
+}
+
+.panel-empty {
+  margin: 0;
+  padding: 1.2rem;
+  border-radius: 0.8rem;
+  background: #f8fafc;
+  color: #64748b;
+}
+
+.admin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 1.25rem;
 }
 
@@ -154,6 +182,11 @@
   font-weight: 600;
 }
 
+.completed-status {
+  background: #dcfce7;
+  color: #166534;
+}
+
 .complaint-date {
   color: #6b7280;
   font-size: 0.9rem;
@@ -188,6 +221,52 @@
 .complaint-details p {
   color: #4b5563;
   line-height: 1.7;
+}
+
+.admin-comment-form {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.admin-comment-form label {
+  color: #1e293b;
+  font-weight: 700;
+}
+
+.admin-comment-form textarea {
+  width: 100%;
+  min-height: 5rem;
+  padding: 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.75rem;
+  font: inherit;
+  resize: vertical;
+}
+
+.admin-comment-form textarea:focus-visible {
+  outline: 3px solid rgba(19, 94, 159, 0.2);
+  border-color: #135e9f;
+}
+
+.button-send-comment {
+  justify-self: start;
+  padding: 0.7rem 1rem;
+  color: #fff;
+  background: #135e9f;
+  border: 0;
+  border-radius: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.button-send-comment:hover:not(:disabled) {
+  background: #0b4f82;
+}
+
+.button-send-comment:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
 }
 
 .complaint-card-actions {
@@ -285,6 +364,11 @@
 
   .admin-filters {
     padding: 1rem;
+    grid-template-columns: 1fr;
+  }
+
+  .admin-status-columns {
+    grid-template-columns: 1fr;
   }
 
   .admin-grid {
@@ -296,7 +380,33 @@
     align-items: stretch;
   }
 
+  .complaint-card-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
   .refresh-button {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .status-panel,
+  .complaint-card {
+    padding: 1rem;
+  }
+
+  .complaint-card h2 {
+    font-size: 1.05rem;
+  }
+
+  .complaint-date,
+  .complaint-meta div {
+    font-size: 0.85rem;
+  }
+
+  .button-completed,
+  .button-delete {
     width: 100%;
   }
 }

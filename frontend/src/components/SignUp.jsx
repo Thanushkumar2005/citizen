@@ -16,19 +16,6 @@ function SignUp() {
   const navigate = useNavigate();
 
 
-  const handleSignUp = async () => {
-    const { data ,error} = await supabase.auth.signUp({email,password});
-
-    if (!error) {
-      await supabase.from("users").insert({
-        id:data.user.id,
-        display_name:displayName,
-        email: email,
-      });
-      navigate("/");
-    }
-  }
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");

@@ -2,6 +2,11 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/AdminPanel.css";
 import { supabase } from "../lib/Supabase.js";
+import {
+  getActiveComplaints,
+  normalizeComplaintStatus,
+  saveComplaintStatus,
+} from "../lib/complaintStatus.js";
 
 function AdminPanel() {
   const [user, setUser] = useState(null);
@@ -12,7 +17,9 @@ function AdminPanel() {
   const [error, setError] = useState("");
   const [actionLoadingId, setActionLoadingId] = useState(null);
   const [successMessage, setSuccessMessage] = useState("");
-  const [filterStatus, setFilterStatus] = useState("Pending");
+  const [commentDrafts, setCommentDrafts] = useState({});
+  const [commentLoadingId, setCommentLoadingId] = useState(null);
+  const [filterStatus, setFilterStatus] = useState("All");
   const [filterDistrict, setFilterDistrict] = useState("");
   const [searchName, setSearchName] = useState("");
 
@@ -115,9 +122,10 @@ function AdminPanel() {
   };
 
   const confirmCompleteComplaint = async (complaintId) => {
-    if (!window.confirm("Mark this complaint as completed and remove it from the admin panel?")) {
+    if (!window.confirm("Mark this complaint as completed and remove it from the pending panel?")) {
       return;
     }
+
     await updateComplaintStatus(complaintId, "Completed");
   };
 
@@ -126,20 +134,22 @@ function AdminPanel() {
     setError("");
     setSuccessMessage("");
 
-    const { error: updateError } = await supabase
-      .from("complaints")
-      .update({ status })
-      .eq("id", complaintId);
+    const { data: updatedComplaint, error: updateError } =
+      await saveComplaintStatus(supabase, complaintId, status);
 
-    if (updateError) {
-      setError(updateError.message || "Unable to update complaint status.");
+    if (updateError || !updatedComplaint) {
+      setError(updateError?.message || "Complaint was not updated. Check your permissions and try again.");
     } else {
-      setSuccessMessage(`Complaint marked as ${status}. User will see the update shortly.`);
-      if (status === "Completed") {
-        setComplaintsList((prev) => prev.filter((complaint) => complaint.id !== complaintId));
-      } else {
-        await loadComplaints();
-      }
+      setSuccessMessage(
+        status === "Completed"
+          ? "Complaint marked as completed and cleared from the panels."
+          : `Complaint marked as ${status}.`
+      );
+      setComplaintsList((prev) =>
+        prev.map((complaint) =>
+          complaint.id === complaintId ? { ...complaint, ...updatedComplaint } : complaint
+        )
+      );
       setTimeout(() => setSuccessMessage(""), 4000);
     }
 
@@ -155,25 +165,72 @@ function AdminPanel() {
     setError("");
     setSuccessMessage("");
 
-    const { error: deleteError } = await supabase
+    const { data: deletedComplaint, error: deleteError } = await supabase
       .from("complaints")
       .delete()
-      .eq("id", complaintId);
+      .eq("id", complaintId)
+      .select("id")
+      .maybeSingle();
 
-    if (deleteError) {
-      setError(deleteError.message || "Unable to delete complaint.");
+    if (deleteError || !deletedComplaint) {
+      setError(deleteError?.message || "Complaint was not deleted. Check your permissions and try again.");
     } else {
       setSuccessMessage("Complaint deleted successfully.");
-      await loadComplaints();
+      setComplaintsList((prev) => prev.filter((complaint) => complaint.id !== complaintId));
       setTimeout(() => setSuccessMessage(""), 4000);
     }
 
     setActionLoadingId(null);
   };
 
-  const filteredComplaints = complaintsList.filter((complaint) => {
+  const sendCommentToUser = async (complaintId) => {
+    const comment = (commentDrafts[complaintId] || "").trim();
+    if (!comment) {
+      setError("Enter a comment before sending it to the user.");
+      return;
+    }
+
+    setCommentLoadingId(complaintId);
+    setError("");
+    setSuccessMessage("");
+
+    const { data: updatedComplaint, error: updateError } = await supabase
+      .from("complaints")
+      .update({
+        admin_comment: comment,
+        admin_comment_updated_at: new Date().toISOString(),
+      })
+      .eq("id", complaintId)
+      .select("*")
+      .maybeSingle();
+
+    if (updateError || !updatedComplaint) {
+      setError(
+        updateError?.message ||
+          "No complaint row was updated. Verify your account has the admin role in Supabase app_metadata or uses admin@example.com, then confirm the admin update policy is installed."
+      );
+    } else {
+      setComplaintsList((prev) =>
+        prev.map((complaint) =>
+          complaint.id === complaintId
+            ? { ...complaint, ...updatedComplaint }
+            : complaint
+        )
+      );
+      setCommentDrafts((prev) => ({ ...prev, [complaintId]: "" }));
+      setSuccessMessage("Your comment was sent to the user.");
+      setTimeout(() => setSuccessMessage(""), 4000);
+    }
+
+    setCommentLoadingId(null);
+  };
+
+  const activeComplaints = getActiveComplaints(complaintsList);
+
+  const filteredComplaints = activeComplaints.filter((complaint) => {
+    const normalizedStatus = normalizeComplaintStatus(complaint.status);
     const statusMatch =
-      filterStatus === "All" || complaint.status === filterStatus;
+      filterStatus === "All" || normalizedStatus === filterStatus;
     const districtMatch =
       filterDistrict === "" ||
       complaint.district?.toLowerCase().includes(filterDistrict.toLowerCase());
@@ -185,12 +242,16 @@ function AdminPanel() {
     return statusMatch && districtMatch && nameMatch;
   });
 
-  const pendingComplaints = complaintsList.filter(
-    (c) => c.status === "Pending" || !c.status
-  );
+  const activeFilteredComplaints = filteredComplaints;
 
-  const uniqueDistricts = [...new Set(complaintsList.map((c) => c.district).filter(Boolean))];
-  const uniqueStatuses = [...new Set(complaintsList.map((c) => c.status).filter(Boolean))];
+  const uniqueDistricts = [...new Set(activeComplaints.map((c) => c.district).filter(Boolean))];
+  const uniqueStatuses = [
+    ...new Set(
+      activeComplaints
+        .map((complaint) => normalizeComplaintStatus(complaint.status))
+        .filter(Boolean)
+    ),
+  ];
 
   if (loadingUser) {
     return (
@@ -251,13 +312,19 @@ function AdminPanel() {
               onChange={(e) => setFilterStatus(e.target.value)}
               className="filter-select"
             >
-              <option value="Pending">Pending</option>
               <option value="All">All Statuses</option>
-              {uniqueStatuses.map((status) => (
-                <option key={status} value={status}>
-                  {status}
-                </option>
-              ))}
+              <option value="Pending">Pending</option>
+              {uniqueStatuses
+                .filter(
+                  (status) =>
+                    normalizeComplaintStatus(status) !== "Pending" &&
+                    normalizeComplaintStatus(status) !== "Completed"
+                )
+                .map((status) => (
+                  <option key={status} value={status}>
+                    {status}
+                  </option>
+                ))}
             </select>
           </div>
 
@@ -293,82 +360,121 @@ function AdminPanel() {
               <p className="admin-empty">
                 {complaintsList.length === 0
                   ? "No complaints have been submitted yet."
-                  : "No complaints match your filters."}
+                  : activeComplaints.length === 0
+                    ? "No active complaints. Completed complaints are kept in Supabase."
+                    : "No complaints match your filters."}
               </p>
             ) : (
-              <div className="admin-grid">
-                {filteredComplaints.map((complaint) => (
-                  <article key={complaint.id} className={`complaint-card ${complaint.status === "Completed" ? "completed" : ""}`}>
-                    <div className="complaint-card-header">
-                      <span className="complaint-status">{complaint.status || "Pending"}</span>
-                      <span className="complaint-date">
-                        {complaint.created_at
-                          ? new Date(complaint.created_at).toLocaleString()
-                          : "No date"}
-                      </span>
+              <div className="admin-status-columns">
+                <div className="status-panel">
+                  <h2>Active Complaints</h2>
+                  {activeFilteredComplaints.length === 0 ? (
+                    <p className="panel-empty">No pending complaints.</p>
+                  ) : (
+                    <div className="admin-grid">
+                      {activeFilteredComplaints.map((complaint) => (
+                        <article key={complaint.id} className="complaint-card">
+                          <div className="complaint-card-header">
+                            <span className="complaint-status">{complaint.status || "Pending"}</span>
+                            <span className="complaint-date">
+                              {complaint.created_at
+                                ? new Date(complaint.created_at).toLocaleString()
+                                : "No date"}
+                            </span>
+                          </div>
+
+                          <h2>{complaint.name || "Anonymous"}</h2>
+
+                          <div className="complaint-meta">
+                            <div>
+                              <strong>Mobile:</strong> {complaint.mobile || "N/A"}
+                            </div>
+                            <div>
+                              <strong>Address:</strong> {complaint.address || "N/A"}
+                            </div>
+                            <div>
+                              <strong>Area:</strong> {complaint.area || "N/A"}
+                            </div>
+                            <div>
+                              <strong>District:</strong> {complaint.district || "N/A"}
+                            </div>
+                            {complaint.latitude && complaint.longitude && (
+                              <div>
+                                <strong>Location:</strong> {complaint.latitude}, {complaint.longitude}
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="complaint-details">
+                            <strong>Complaint Details</strong>
+                            <p>{complaint.details || "No details provided."}</p>
+                          </div>
+
+                          <div className="admin-comment-form">
+                            <label htmlFor={`admin-comment-${complaint.id}`}>
+                              Message to user
+                            </label>
+                            <textarea
+                              id={`admin-comment-${complaint.id}`}
+                              rows={3}
+                              maxLength={2000}
+                              value={commentDrafts[complaint.id] ?? ""}
+                              onChange={(event) =>
+                                setCommentDrafts((prev) => ({
+                                  ...prev,
+                                  [complaint.id]: event.target.value,
+                                }))
+                              }
+                              placeholder="Write an update or request for this user..."
+                            />
+                            <button
+                              type="button"
+                              className="button-send-comment"
+                              disabled={commentLoadingId === complaint.id}
+                              onClick={() => sendCommentToUser(complaint.id)}
+                            >
+                              {commentLoadingId === complaint.id
+                                ? "Sending..."
+                                : "Send to user"}
+                            </button>
+                          </div>
+
+                          {complaint.file_url && (
+                            <div className="complaint-image-wrapper">
+                              <a href={complaint.file_url} target="_blank" rel="noreferrer">
+                                <img
+                                  src={complaint.file_url}
+                                  alt={`Evidence for complaint ${complaint.id}`}
+                                  className="complaint-image"
+                                />
+                              </a>
+                            </div>
+                          )}
+
+                          <div className="complaint-card-actions">
+                            <button
+                              type="button"
+                              className="button-completed"
+                              disabled={actionLoadingId === complaint.id}
+                              onClick={() => confirmCompleteComplaint(complaint.id)}
+                            >
+                              {actionLoadingId === complaint.id ? "Updating..." : "Complete"}
+                            </button>
+                            <button
+                              type="button"
+                              className="button-delete"
+                              disabled={actionLoadingId === complaint.id}
+                              onClick={() => deleteComplaint(complaint.id)}
+                            >
+                              {actionLoadingId === complaint.id ? "Removing..." : "Delete"}
+                            </button>
+                          </div>
+                        </article>
+                      ))}
                     </div>
+                  )}
+                </div>
 
-                    <h2>{complaint.name || "Anonymous"}</h2>
-
-                    <div className="complaint-meta">
-                      <div>
-                        <strong>Mobile:</strong> {complaint.mobile || "N/A"}
-                      </div>
-                      <div>
-                        <strong>Address:</strong> {complaint.address || "N/A"}
-                      </div>
-                      <div>
-                        <strong>Area:</strong> {complaint.area || "N/A"}
-                      </div>
-                      <div>
-                        <strong>District:</strong> {complaint.district || "N/A"}
-                      </div>
-                      {complaint.latitude && complaint.longitude && (
-                        <div>
-                          <strong>Location:</strong> {complaint.latitude}, {complaint.longitude}
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="complaint-details">
-                      <strong>Complaint Details</strong>
-                      <p>{complaint.details || "No details provided."}</p>
-                    </div>
-
-                    {complaint.file_url && (
-                      <div className="complaint-image-wrapper">
-                        <a href={complaint.file_url} target="_blank" rel="noreferrer">
-                          <img
-                            src={complaint.file_url}
-                            alt={`Evidence for complaint ${complaint.id}`}
-                            className="complaint-image"
-                          />
-                        </a>
-                      </div>
-                    )}
-
-                    <div className="complaint-card-actions">
-                      {complaint.status !== "Completed" && (
-                        <button
-                          type="button"
-                          className="button-completed"
-                          disabled={actionLoadingId === complaint.id}
-                          onClick={() => confirmCompleteComplaint(complaint.id)}
-                        >
-                          {actionLoadingId === complaint.id ? "Updating..." : "Complete"}
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        className="button-delete"
-                        disabled={actionLoadingId === complaint.id}
-                        onClick={() => deleteComplaint(complaint.id)}
-                      >
-                        {actionLoadingId === complaint.id ? "Removing..." : "Delete"}
-                      </button>
-                    </div>
-                  </article>
-                ))}
               </div>
             )}
           </>

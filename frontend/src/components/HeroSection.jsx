@@ -25,10 +25,12 @@ function HeroSection() {
         </div>
 
         <div className="hero-buttons">
-          <button className="primary-btn">
-            <Link to="/complaints"> Raise Complaints</Link>
-          </button>
-          <button>Services</button>
+          <Link to="/complaints" className="hero-btn primary-btn">
+            Raise Complaint
+          </Link>
+          <Link to="/services" className="hero-btn">
+            Services
+          </Link>
         </div>
 
       </div>
